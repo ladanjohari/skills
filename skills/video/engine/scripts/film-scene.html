@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Prototype Video film scene</title>
+<!-- Starter for filming a prototype that already exists. Copy it next to the prototype as scene.html.
+     The prototype plays unchanged in #world on a clock this scene drives; the camera, cursor and captions sit on top.
+     Edit FILM (file and the size it was designed at) and the film cut: camera keys, cursor keys, actions, captions.
+     The beats follow the method's film.md: name it, the way in, the main move, follow-ups, after. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+#stage{position:relative;overflow:hidden;background:#000;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#cursor{position:absolute;z-index:80;left:0;top:0;width:17px;height:25px;transform-origin:0 0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));pointer-events:none}
+/* captions: a soft band, black at 60%, clear of a macOS Dock; --cap (text size) is set from the stage height in stage.js */
+.cap{position:absolute;left:0;right:0;bottom:11%;margin:0 auto;width:max-content;max-width:68%;padding:.12em .45em;border-radius:6px;
+  background:rgba(0,0,0,.6);color:#fff;font-size:var(--cap,60px);font-weight:500;line-height:1.25;text-align:center}
+[data-cut=vertical] .cap{max-width:90%}
+</style></head>
+<body>
+<div id="stage">
+  <div id="world">
+    <svg id="cursor" viewBox="0 0 17 25"><path d="M1 1v19.5l4.6-4.4 3 7 3.2-1.4-3-6.9h6.4z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+  <div id="dip" style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none"></div>
+  <div id="caps"></div>
+</div>
+<script src="stage.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+// The prototype and the size it was designed at. The stage keeps its shape: no letterbox, no crop.
+const FILM = { src: 'prototype.html', size: [1440, 900] };
+const [FW, FH] = FILM.size, SIZE = [1920, Math.round(1920 * FH / FW)], WIDE = SIZE[0] / FW, CLOSE = WIDE * 1.5;
+
+/* Times in seconds. Positions in prototype pixels: P comes from measure (selectors inside the prototype;
+   pass a time for things that appear later). The cursor arrives first, the action fires on arrival,
+   the camera holds while the prototype answers. */
+const CUTS = {
+  film: {
+    duration: 18, size: SIZE,
+    camera: P => [[0, FW / 2, FH / 2, WIDE], [1.0, FW / 2, FH / 2, WIDE], [3.2, P.target.x, P.target.y, CLOSE], [12.0, P.target.x, P.target.y, CLOSE], [14.4, FW / 2, FH / 2, WIDE], [18, FW / 2, FH / 2, WIDE]],
+    cursor: P => [[1.2, P.target.x - 200, P.target.y + 120], [3.6, P.target.x, P.target.y], [5.2, P.target.x, P.target.y], [6.0, P.target.x - 140, P.target.y + 120]],
+    presses: [4.2], cursorOut: [[6.0, 6.4]],
+    dips: [],  // [[time, half]]: fade to white and back around `time`; put a camera jump (two keys 0.001 s apart) at `time`
+    actions: [{ at: 4.2, click: '#go' }],
+    caps: [[0, 3.4, '<Name>, in <platform>, for <the problem>'], [3.6, 8.2, '<The action>. <What happens>.'], [8.6, 12.4, 'Then <the follow-up>.'], [14.0, 18, 'After <the result>.']],
+  },
+};
+
+let drawCursor, drawCaps, drawDip;
+LM.start({
+  cuts: CUTS, film: FILM,
+  measure: async cut => {
+    const P = { target: await LM.rect('#go') };
+    drawCursor = LM.cursor($('cursor'), cut.cursor(P), { presses: cut.presses, out: cut.cursorOut });
+    drawCaps = LM.captions($('caps'), cut.caps);
+    drawDip = LM.dip($('dip'), cut.dips);
+    return P;
+  },
+  frame: t => { drawCursor(t); drawCaps(t); drawDip(t); },
+});
+</script>
+</body></html>

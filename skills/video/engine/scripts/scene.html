@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Prototype Video starter scene</title>
+<!-- Starter: a placeholder app in a placeholder world. Replace #world's contents and the CUTS with the product.
+     Open in a browser with ?cut=social, ?cut=loop or ?cut=vertical, then scrub with ?t=4.5 -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+#stage{position:relative;overflow:hidden;background:#101114;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#world{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0;
+  background:radial-gradient(1200px 700px at 30% 20%,#2a3550 0%,transparent 60%),radial-gradient(900px 700px at 80% 90%,#3a2a4a 0%,transparent 60%),#15171c}
+
+/* placeholder app window: opaque content, one focused window */
+.win{position:absolute;left:300px;top:170px;width:1000px;height:660px;border-radius:12px;overflow:hidden;background:#1d1f24;border:.5px solid rgba(255,255,255,.12);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.win .bar{height:40px;display:flex;align-items:center;padding:0 16px;background:#24272d;border-bottom:.5px solid rgba(0,0,0,.6);color:rgba(255,255,255,.75);font-size:13px;font-weight:600}
+.win .body{display:flex;height:620px}
+.side{width:220px;padding:16px;border-right:.5px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}
+.side i{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.08)}
+.main{flex:1;padding:28px 32px;display:flex;flex-direction:column;gap:10px}
+.main h2{color:#fff;font-size:22px;font-weight:600;margin-bottom:10px}
+.row{height:52px;display:flex;align-items:center;gap:14px;padding:0 16px;border-radius:10px;background:rgba(255,255,255,.03);color:rgba(255,255,255,.82);font-size:15px}
+.row .st{margin-left:auto;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:10px}
+.row.key{background:rgba(255,255,255,.06)}
+.btn{font-size:13px;font-weight:600;padding:7px 16px;border-radius:8px;background:var(--accent);color:#fff}
+#toast{position:absolute;right:330px;top:226px;transform-origin:100% 0;padding:12px 18px;border-radius:12px;background:#2b2e35;border:.5px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.5);color:#fff;font-size:14px;white-space:nowrap}
+#cursor{position:absolute;z-index:80;left:0;top:0;width:17px;height:25px;transform-origin:0 0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+
+/* stage overlays (not moved by the camera) */
+:root{--accent:#4f7cff;--ok:#3ccf7a;--wait:#e8a23a}
+#scrim{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,0))}
+.cap{position:absolute;left:0;right:0;bottom:10%;margin:0 auto;width:max-content;max-width:68%;padding:.12em .45em;border-radius:6px;
+  background:rgba(0,0,0,.6);color:#fff;font-size:var(--cap,60px);font-weight:500;line-height:1.25;text-align:center}
+[data-cut=vertical] .cap{max-width:90%}
+[data-cut=vertical] .cap{bottom:14%}
+#veil{position:absolute;inset:0;background:#07080a;opacity:0}
+#title{position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff}
+#title h1{font-size:110px;font-weight:700;letter-spacing:-3px}
+#title p{margin-top:16px;font-size:34px;color:rgba(255,255,255,.66)}
+</style></head>
+<body>
+<div id="stage">
+  <div id="world">
+    <div class="win">
+      <div class="bar">Product name</div>
+      <div class="body">
+        <div class="side"><i style="width:70%"></i><i></i><i style="width:55%"></i><i style="width:80%"></i></div>
+        <div class="main">
+          <h2>Releases</h2>
+          <div class="row">v2.3 Pricing page<span class="st" style="background:rgba(60,207,122,.15);color:var(--ok)">Live</span></div>
+          <div class="row key" id="keyrow">v2.4 Onboarding<span class="st" id="st"></span><span class="btn" id="go">Publish</span></div>
+          <div class="row">v2.2 Search fixes<span class="st" style="background:rgba(60,207,122,.15);color:var(--ok)">Live</span></div>
+          <div class="row">v2.1 Dark mode<span class="st" style="background:rgba(60,207,122,.15);color:var(--ok)">Live</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="toast">v2.4 Onboarding is live</div>
+    <svg id="cursor" viewBox="0 0 17 25"><path d="M1 1v19.5l4.6-4.4 3 7 3.2-1.4-3-6.9h6.4z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+  <div id="scrim"></div>
+  <div id="caps"></div>
+  <div id="veil"></div>
+  <div id="title"><h1>Product name</h1><p>One line on what it does.</p></div>
+</div>
+<script src="stage.js"></script>
+<script>
+const $ = id => document.getElementById(id), { seg, smooth, easeOut, inOut, lerp, mix, reveal } = LM;
+
+/* One world, three cuts. Times in seconds, positions in world pixels (P comes from measure). */
+const CUTS = {
+  social: {
+    duration: 12, size: [1920, 1080], publish: 6.2,
+    camera: P => [[0, 800, 500, 1.2], [1.2, 800, 500, 1.2], [3.6, P.row.x, P.row.y, 2.4], [8.0, P.row.x, P.row.y, 2.4], [10.4, 800, 500, 1.2], [12, 800, 500, 1.2]],
+    cursor: P => [[4.0, P.go.x - 220, P.go.y + 120], [5.4, P.go.x, P.go.y], [7.2, P.go.x, P.go.y], [7.8, P.go.x - 160, P.go.y + 140]],
+    presses: [6.2], cursorOut: [7.6, 8.0],
+    caps: [[0, 2.8, 'The problem, said plainly.'], [3.6, 6.0, 'The one action that fixes it.'], [6.6, 9.4, 'What is true after.']],
+    title: 10.0,
+  },
+  loop: {
+    duration: 8, size: [1920, 1080], publish: 3.6, reset: [7.0, 7.8],
+    camera: P => [[0, 800, 500, 1.2], [0.6, 800, 500, 1.2], [2.8, P.row.x, P.row.y, 2.4], [4.8, P.row.x, P.row.y, 2.4], [7.2, 800, 500, 1.2], [8, 800, 500, 1.2]],
+    cursor: P => [[2.6, P.go.x - 220, P.go.y + 120], [3.2, P.go.x, P.go.y], [4.2, P.go.x, P.go.y], [4.8, P.go.x - 160, P.go.y + 140]],
+    presses: [3.6], cursorOut: [4.6, 5.0], caps: [],
+  },
+  vertical: {
+    // own camera on a 1080x1920 stage: reframed, never cropped
+    duration: 12, size: [1080, 1920], publish: 6.2,
+    camera: P => [[0, 800, 500, 1.92], [1.2, 800, 500, 1.92], [3.6, P.row.x + P.row.w / 2 - 190, P.row.y, 2.6], [8.0, P.row.x + P.row.w / 2 - 190, P.row.y, 2.6], [10.4, 800, 500, 1.92], [12, 800, 500, 1.92]],
+    cursor: P => [[4.0, P.go.x - 220, P.go.y + 120], [5.4, P.go.x, P.go.y], [7.2, P.go.x, P.go.y], [7.8, P.go.x - 160, P.go.y + 140]],
+    presses: [6.2], cursorOut: [7.6, 8.0],
+    caps: [[0, 2.8, 'The problem, said plainly.'], [3.6, 6.0, 'The one action that fixes it.'], [6.6, 9.4, 'What is true after.']],
+    title: 10.0,
+  },
+};
+
+let drawCursor, drawCaps;
+LM.start({
+  cuts: CUTS,
+  measure: cut => {
+    const P = { row: LM.center($('keyrow')), go: LM.center($('go')) };
+    drawCursor = LM.cursor($('cursor'), cut.cursor(P), { presses: cut.presses, out: cut.cursorOut });
+    drawCaps = LM.captions($('caps'), cut.caps);
+    if (!cut.caps.length) $('scrim').style.display = 'none';
+    if (!cut.title) $('title').style.display = 'none';
+    return P;
+  },
+  frame: (t, cut) => {
+    // the one moment: Publish turns the status from waiting to live
+    let done = smooth(seg(t, cut.publish + .1, cut.publish + .45));
+    if (cut.reset) done *= 1 - inOut(seg(t, cut.reset[0], cut.reset[1]));
+    const st = $('st');
+    st.textContent = done > .5 ? 'Live' : 'Draft';
+    st.style.color = mix('#e8a23a', '#3ccf7a', done);
+    st.style.background = `rgba(255,255,255,${lerp(.06, .04, done)})`;
+    $('go').style.opacity = 1 - easeOut(seg(t, cut.publish + .05, cut.publish + .25)) * (cut.reset ? 1 - inOut(seg(t, cut.reset[0], cut.reset[1])) : 1);
+    $('go').style.filter = LM.pressed(cut.presses, t) ? 'brightness(.8)' : 'none';
+    // toast: in .3 s on a spring, out .2 s
+    const out = cut.publish + 2.2, to = smooth(seg(t, cut.publish + .3, cut.publish + .6)) * (1 - easeOut(seg(t, out, out + .2)));
+    $('toast').style.opacity = to; $('toast').style.transform = `translateY(${lerp(-8, 0, to)}px) scale(${lerp(.95, 1, to)})`;
+    drawCursor(t); drawCaps(t);
+    if (cut.title) {
+      $('scrim').style.opacity = 1 - inOut(seg(t, cut.title - .6, cut.title));
+      $('veil').style.opacity = .78 * inOut(seg(t, cut.title - .6, cut.title + .4));
+      [...$('title').children].forEach((e, k) => reveal(e, t, cut.title + .2 + k * .3));
+    }
+  },
+});
+// scrub in a browser: scene.html?cut=social&t=6.5
+const T = new URLSearchParams(location.search).get('t');
+if (T !== null) ready.then(() => setTime(+T));
+</script>
+</body></html>

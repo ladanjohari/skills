@@ -1,0 +1,15 @@
+{
+  "name": "ladanjohari",
+  "description": "Ladan Johari's skills for designers.",
+  "owner": {
+    "name": "Ladan Johari",
+    "url": "https://github.com/ladanjohari"
+  },
+  "plugins": [
+    {
+      "name": "rapid-prototyping",
+      "source": "./",
+      "description": "From one prompt to three working hi-fi web prototypes, generic by default or native to a named platform; then test it, craft how it feels, a 30-second demo video and a page to share it."
+    }
+  ]
+}
